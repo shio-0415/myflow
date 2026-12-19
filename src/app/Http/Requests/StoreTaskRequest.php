@@ -19,9 +19,9 @@ class StoreTaskRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'due_date' => ['required', 'date'],
-            'tag_id' => [
-                'required_without:new_tag',
-                'nullable',
+            'tag_ids' => ['required_without:new_tag', 'nullable', 'array'],
+            'tag_ids.*' => [
+                'integer',
                 Rule::exists('tags', 'id')->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $userId)),
             ],
             'new_tag' => ['nullable', 'string', 'max:30'],

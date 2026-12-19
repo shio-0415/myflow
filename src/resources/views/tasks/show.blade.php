@@ -53,7 +53,7 @@
                 @endif
 
                 <p>期限：{{ $task->due_date->format('Y/m/d H:i') }}</p>
-                <p>タグ：{{ $task->tag->name }}</p>
+                <p>タグ：{{ $task->tags->pluck('name')->join('、') }}</p>
                 <p>状態：{{ $task->status->name }}</p>
                 <p>工数：{{ $task->estimated_minutes ? \App\Models\Task::formatMinutes($task->estimated_minutes) : '未設定' }}</p>
                 <p>進捗：{{ $task->progress }}%@if ($subtaskTotal > 0)（サブタスクから自動計算）@endif</p>

@@ -33,7 +33,9 @@
         @endif
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="px-2 py-1 rounded-full bg-gray-100 text-gray-800">{{ $task->tag->name }}</span>
+            @foreach ($task->tags as $tag)
+                <span class="px-2 py-1 rounded-full bg-gray-100 text-gray-800">{{ $tag->name }}</span>
+            @endforeach
             <span class="px-2 py-1 rounded-full {{ $statusClass }}">{{ $task->status->name }}</span>
         </div>
     </div>

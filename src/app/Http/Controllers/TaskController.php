@@ -14,7 +14,7 @@ class TaskController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Task::with(['tag', 'status'])
+        $query = Task::with(['tags', 'status'])
             ->where('user_id', auth()->id());
 
         if ($request->filled('search')) {
@@ -22,7 +22,7 @@ class TaskController extends Controller
         }
 
         if ($request->filled('tag_id')) {
-            $query->where('tag_id', $request->tag_id);
+            $query->whereHas('tags', fn ($q) => $q->where('tags.id', $request->tag_id));
         }
 
         if ($request->filled('status_id')) {
@@ -61,8 +61,8 @@ class TaskController extends Controller
     {
         $validated = $request->validated();
 
-        $validated['tag_id'] = $this->resolveTagId($validated);
-        unset($validated['new_tag']);
+        $tagIds = $this->resolveTagIds($validated);
+        unset($validated['tag_ids'], $validated['new_tag']);
 
         if ($request->hasFile('image')) {
             $validated['image_path'] = $request->file('image')->store('tasks', 'public');
@@ -73,7 +73,8 @@ class TaskController extends Controller
         $validated['status_id'] = $validated['status_id'] ?? Status::NOT_STARTED;
         $validated['progress'] = $validated['progress'] ?? 0;
 
-        Task::create($validated);
+        $task = Task::create($validated);
+        $task->tags()->sync($tagIds);
 
         return redirect()->route('tasks.index')->with('status', 'タスクを登録しました。');
     }
@@ -82,7 +83,7 @@ class TaskController extends Controller
     {
         $this->authorize('view', $task);
 
-        $task->load(['tag', 'status', 'subtasks.status']);
+        $task->load(['tags', 'status', 'subtasks.status']);
         $statuses = Status::all();
 
         $isFavorited = auth()->user()->favoriteTasks()->where('task_id', $task->id)->exists();
@@ -108,8 +109,8 @@ class TaskController extends Controller
 
         $validated = $request->validated();
 
-        $validated['tag_id'] = $this->resolveTagId($validated);
-        unset($validated['new_tag']);
+        $tagIds = $this->resolveTagIds($validated);
+        unset($validated['tag_ids'], $validated['new_tag']);
 
         if ($request->hasFile('image')) {
             if ($task->image_path) {
@@ -134,6 +135,7 @@ class TaskController extends Controller
         }
 
         $task->update($validated);
+        $task->tags()->sync($tagIds);
 
         return redirect()->route('tasks.show', $task)->with('status', 'タスクを更新しました。');
     }
@@ -151,17 +153,19 @@ class TaskController extends Controller
         return redirect()->route('tasks.index')->with('status', 'タスクを削除しました。');
     }
 
-    private function resolveTagId(array $validated): int
+    private function resolveTagIds(array $validated): array
     {
+        $tagIds = array_map('intval', $validated['tag_ids'] ?? []);
+
         $newTag = trim($validated['new_tag'] ?? '');
 
-        if ($newTag === '') {
-            return (int) $validated['tag_id'];
+        if ($newTag !== '') {
+            $tag = Tag::visibleTo(auth()->id())->where('name', $newTag)->first()
+                ?? Tag::create(['name' => $newTag, 'user_id' => auth()->id()]);
+
+            $tagIds[] = $tag->id;
         }
 
-        $tag = Tag::visibleTo(auth()->id())->where('name', $newTag)->first()
-            ?? Tag::create(['name' => $newTag, 'user_id' => auth()->id()]);
-
-        return $tag->id;
+        return array_values(array_unique($tagIds));
     }
 }

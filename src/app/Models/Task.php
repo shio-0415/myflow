@@ -11,7 +11,6 @@ class Task extends Model
 {
     protected $fillable = [
         'user_id',
-        'tag_id',
         'status_id',
         'title',
         'due_date',
@@ -34,9 +33,9 @@ class Task extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function tag(): BelongsTo
+    public function tags(): BelongsToMany
     {
-        return $this->belongsTo(Tag::class);
+        return $this->belongsToMany(Tag::class, 'tag_task');
     }
 
     public function status(): BelongsTo

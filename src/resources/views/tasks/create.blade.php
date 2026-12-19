@@ -21,16 +21,19 @@
                 </div>
 
                 <div>
-                    <label for="tag_id" class="block font-medium">タグ（必須）</label>
-                    <select id="tag_id" name="tag_id" class="w-full border-gray-300 rounded">
-                        <option value="">選んでください</option>
+                    <label class="block font-medium">タグ（1つ以上）</label>
+                    <div class="flex flex-wrap gap-3">
                         @foreach ($tags as $tag)
-                            <option value="{{ $tag->id }}" @selected(old('tag_id') == $tag->id)>{{ $tag->name }}</option>
+                            <label class="inline-flex items-center gap-1 text-sm">
+                                <input type="checkbox" name="tag_ids[]" value="{{ $tag->id }}" class="rounded border-gray-300" @checked(in_array($tag->id, old('tag_ids', [])))>
+                                {{ $tag->name }}
+                            </label>
                         @endforeach
-                    </select>
-                    @error('tag_id') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    </div>
+                    @error('tag_ids') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
+                    @error('tag_ids.*') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
 
-                    <label for="new_tag" class="block text-sm text-gray-600 mt-2">または、新しいタグを作る（入力すると、こちらを使います）</label>
+                    <label for="new_tag" class="block text-sm text-gray-600 mt-2">新しいタグを追加する（選んだタグに加わります）</label>
                     <input id="new_tag" name="new_tag" type="text" maxlength="30" value="{{ old('new_tag') }}" class="w-full border-gray-300 rounded" placeholder="例：資格">
                     @error('new_tag') <p class="text-sm text-red-600">{{ $message }}</p> @enderror
                 </div>
